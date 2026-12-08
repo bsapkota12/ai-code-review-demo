@@ -1,0 +1,35 @@
+name: AXIOM AI Code Review
+
+on:
+  push:
+    branches:
+      - dev
+  pull_request:
+    branches:
+      - uat
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  ai-code-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Initialize Code Review
+        run: echo "AXIOM Code Review Started"
+
+      - name: Repository Information
+        run: |
+          echo "Reposaitory: $GITHUB_REPOSITORY"
+          echo "Branch: $GITHUB_REF_NAME"
+          echo "Commit: $GITHUB_SHA"
+          echo "Event: $GITHUB_EVENT_NAME"
+
+      - name: AXIOM Integration
+        run: echo "AXIOM Integration Pending"
+    
