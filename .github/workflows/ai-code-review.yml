@@ -14,8 +14,13 @@ permissions:
   contents: read
   pull-requests: read
 
+concurrency:
+  group: axiom-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   ai-code-review:
+    name: AXIOM AI Code Review
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -23,12 +28,21 @@ jobs:
       - name: Initialize Code Review
         run: echo "AXIOM Code Review Started"
 
-      - name: Repository Information
+      - name: Retrieve Pull Request Information
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          SOURCE_BRANCH: ${{ github.event.pull_request.head.ref }}
+          TARGET_BRANCH: ${{ github.event.pull_request.base.ref }}
         run: |
-          echo "Reposaitory: $GITHUB_REPOSITORY"
-          echo "Branch: $GITHUB_REF_NAME"
-          echo "Commit: $GITHUB_SHA"
-          echo "Event: $GITHUB_EVENT_NAME"
+          echo "Pull Request Number: $PR_NUMBER"
+          echo "Pull Request URL: $PR_URL"
+          echo "Head SHA: $HEAD_SHA"
+          echo "Base SHA: $BASE_SHA"
+          echo "Source Branch: $SOURCE_BRANCH"
+          echo "Target Branch: $TARGET_BRANCH"
 
       - name: AXIOM Integration
         run: echo "AXIOM Integration Pending"
