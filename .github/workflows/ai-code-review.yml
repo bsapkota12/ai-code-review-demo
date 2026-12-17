@@ -55,6 +55,40 @@ jobs:
             exit 1
           fi
 
+      - name: Temporary AXIOM network diagnostic
+        env:
+          AXIOM_API_URL: ${{ vars.AXIOM_API_URL }}
+        run: |
+          set -euo pipefail
+
+          host="$(
+            node -e '
+              const url = new URL(process.env.AXIOM_API_URL);
+              if (url.protocol !== "https:" || url.username || url.password) {
+                process.exit(2);
+              }
+              process.stdout.write(url.hostname);
+            '
+          )"
+
+          if ! timeout 15s getent ahosts "$host" > /dev/null; then
+            echo "::error::DNS resolution failed or timed out for the configured AXIOM host."
+            exit 1
+          fi
+          echo "::notice::DNS resolution succeeded."
+
+          if ! curl --proto '=https' \
+            --connect-timeout 15 \
+            --max-time 15 \
+            --silent \
+            --show-error \
+            --output /dev/null \
+            "https://${host}/"; then
+            echo "::error::HTTPS connectivity or TLS verification failed for the configured AXIOM host."
+            exit 1
+          fi
+          echo "::notice::HTTPS connectivity and TLS verification succeeded."
+
       - name: Request and validate AXIOM review
         env:
           AXIOM_API_URL: ${{ vars.AXIOM_API_URL }}
