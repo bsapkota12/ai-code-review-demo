@@ -77,17 +77,29 @@ jobs:
           fi
           echo "::notice::DNS resolution succeeded."
 
-          if ! curl --proto '=https' \
+          if ! timeout 15s openssl s_client \
+            -connect "${host}:443" \
+            -servername "$host" \
+            -verify_return_error \
+            -brief \
+            </dev/null; then
+            echo "::error::TCP/TLS connectivity or certificate verification failed for the configured AXIOM host."
+            exit 1
+          fi
+          echo "::notice::TCP/TLS connectivity and certificate verification succeeded."
+
+          if ! timeout 15s curl --proto '=https' \
             --connect-timeout 15 \
             --max-time 15 \
+            --head \
             --silent \
             --show-error \
             --output /dev/null \
             "https://${host}/"; then
-            echo "::error::HTTPS connectivity or TLS verification failed for the configured AXIOM host."
+            echo "::error::HTTPS request failed or timed out for the configured AXIOM host."
             exit 1
           fi
-          echo "::notice::HTTPS connectivity and TLS verification succeeded."
+          echo "::notice::HTTPS request succeeded."
 
       - name: Request and validate AXIOM review
         env:
