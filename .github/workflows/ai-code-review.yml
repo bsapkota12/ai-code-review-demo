@@ -77,13 +77,18 @@ jobs:
           fi
           echo "::notice::DNS resolution succeeded."
 
-          if ! timeout 15s openssl s_client \
-            -connect "${host}:443" \
-            -servername "$host" \
-            -verify_return_error \
-            -brief \
-            </dev/null; then
+          openssl_output="$(
+            timeout 15s openssl s_client \
+              -connect "${host}:443" \
+              -servername "$host" \
+              -verify_return_error \
+              -brief \
+              </dev/null 2>&1
+          )" || openssl_status=$?
+          openssl_status="${openssl_status:-0}"
+          if (( openssl_status == 124 )) || ! grep -q "Verification: OK" <<<"$openssl_output"; then
             echo "::error::TCP/TLS connectivity or certificate verification failed for the configured AXIOM host."
+            printf '%s\n' "$openssl_output" | tail -n 12 | sed 's/^/::notice::/'
             exit 1
           fi
           echo "::notice::TCP/TLS connectivity and certificate verification succeeded."
@@ -91,7 +96,7 @@ jobs:
           if ! timeout 15s curl --proto '=https' \
             --connect-timeout 15 \
             --max-time 15 \
-            --head \
+            --request GET \
             --silent \
             --show-error \
             --output /dev/null \
